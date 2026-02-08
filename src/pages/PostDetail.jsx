@@ -13,23 +13,64 @@ const PostDetail = () => {
   const [comments, setComments] = useState([]);
   const [showComments, setShowComments] = useState(false);
 
+  // Reusable Styles
+  const pageStyles = {
+    backgroundColor: '#0a0a0a',
+    color: '#ffffff',
+    minHeight: '100vh',
+    padding: '4rem 2rem',
+    fontFamily: "'Inter', sans-serif"
+  };
+
+  const articleCard = {
+    background: '#141414',
+    border: '1px solid #222',
+    padding: '3rem',
+    borderRadius: '24px',
+    maxWidth: '800px',
+    margin: '0 auto',
+    boxShadow: '0 20px 40px rgba(0,0,0,0.4)'
+  };
+
+  const navBtn = {
+    background: 'transparent',
+    color: '#888',
+    border: '1px solid #333',
+    padding: '10px 20px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+    textDecoration: 'none',
+    fontSize: '0.9rem'
+  };
+
+  const favoriteBtn = (active) => ({
+    background: active ? '#ff3b30' : 'transparent',
+    color: active ? '#fff' : '#ff3b30',
+    border: `1px solid ${active ? '#ff3b30' : '#333'}`,
+    padding: '10px 20px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: '600'
+  });
+
   useEffect(() => {
     fetchPostDetails();
     checkIfFavorite();
   }, [id]);
 
   const fetchPostDetails = async () => {
+    setLoading(true);
     try {
       const [postResponse, commentsResponse] = await Promise.all([
         axios.get(`https://jsonplaceholder.typicode.com/posts/${id}`),
         axios.get(`https://jsonplaceholder.typicode.com/posts/${id}/comments`)
       ]);
-      
       setPost(postResponse.data);
       setComments(commentsResponse.data);
       setLoading(false);
     } catch (err) {
-      setError('Failed to fetch post details. Please try again later.');
+      setError('Failed to fetch post details.');
       setLoading(false);
     }
   };
@@ -41,97 +82,96 @@ const PostDetail = () => {
 
   const toggleFavorite = () => {
     const favorites = JSON.parse(localStorage.getItem('favoritePosts')) || [];
-    let newFavorites;
-    
-    if (isFavorite) {
-      newFavorites = favorites.filter(favId => favId !== Number(id));
-    } else {
-      newFavorites = [...favorites, Number(id)];
-    }
+    const newFavorites = isFavorite 
+      ? favorites.filter(favId => favId !== Number(id)) 
+      : [...favorites, Number(id)];
     
     localStorage.setItem('favoritePosts', JSON.stringify(newFavorites));
     setIsFavorite(!isFavorite);
   };
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <div className="error">{error}</div>;
-  if (!post) return <div>Post not found</div>;
+  if (error) return <div style={{ color: '#ff3b30', textAlign: 'center', marginTop: '50px' }}>{error}</div>;
+  if (!post) return <div style={{ textAlign: 'center', marginTop: '50px' }}>Post not found</div>;
 
   return (
-    <div className="post-detail-page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <button className="btn btn-secondary" onClick={() => navigate('/posts')}>
-          ← Back to Posts
+    <div className="post-detail-page" style={pageStyles}>
+      {/* Top Navigation */}
+      <div style={{ maxWidth: '800px', margin: '0 auto 2rem', display: 'flex', justifyContent: 'space-between' }}>
+        <button style={navBtn} onClick={() => navigate('/posts')}>
+          ← Back
         </button>
-        
-        <button 
-          className={`btn ${isFavorite ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={toggleFavorite}
-        >
-          {isFavorite ? '❤️ Remove from Favorites' : '🤍 Add to Favorites'}
+        <button style={favoriteBtn(isFavorite)} onClick={toggleFavorite}>
+          {isFavorite ? '❤️ Saved' : '🤍 Save Post'}
         </button>
       </div>
-      
-      <article style={{ background: 'white', padding: '2rem', borderRadius: '10px', boxShadow: '0 5px 15px rgba(0,0,0,0.1)' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '1rem', color: '#333' }}>
-          {post.title}
-        </h1>
-        
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '2rem', color: '#666' }}>
-          <span style={{ marginRight: '1rem' }}>📝 Post ID: {post.id}</span>
-          <span>👤 User ID: {post.userId}</span>
-        </div>
-        
-        <div style={{ fontSize: '1.1rem', lineHeight: '1.8', color: '#444', marginBottom: '2rem' }}>
+
+      <article style={articleCard}>
+        <header style={{ marginBottom: '2rem' }}>
+          <div style={{ color: '#007AFF', fontWeight: 'bold', marginBottom: '0.5rem', letterSpacing: '1px' }}>
+            POST #{post.id}
+          </div>
+          <h1 style={{ fontSize: '2.8rem', fontWeight: '800', lineHeight: '1.2', marginBottom: '1.5rem' }}>
+            {post.title}
+          </h1>
+          <div style={{ display: 'flex', gap: '20px', color: '#555', fontSize: '0.9rem' }}>
+            <span>👤 Author ID: {post.userId}</span>
+            <span>💬 {comments.length} Comments</span>
+          </div>
+        </header>
+
+        <div style={{ fontSize: '1.2rem', lineHeight: '1.8', color: '#ccc', marginBottom: '3rem' }}>
           {post.body}
         </div>
-        
-        <div style={{ borderTop: '2px solid #eee', paddingTop: '2rem' }}>
+
+        {/* Comments Section */}
+        <section style={{ borderTop: '1px solid #222', paddingTop: '2rem' }}>
           <button 
-            className="btn btn-primary"
             onClick={() => setShowComments(!showComments)}
-            style={{ marginBottom: '1rem' }}
+            style={{ 
+              background: '#ffffff', 
+              color: '#000', 
+              border: 'none', 
+              padding: '12px 24px', 
+              borderRadius: '8px', 
+              fontWeight: '600',
+              cursor: 'pointer',
+              marginBottom: '2rem'
+            }}
           >
-            {showComments ? 'Hide' : 'Show'} Comments ({comments.length})
+            {showComments ? 'Hide Comments' : `View ${comments.length} Comments`}
           </button>
-          
+
           {showComments && (
-            <div className="comments-section">
-              <h3 style={{ marginBottom: '1rem' }}>💬 Comments</h3>
+            <div className="comments-list">
               {comments.map(comment => (
-                <div 
-                  key={comment.id} 
-                  style={{ 
-                    background: '#f8f9fa', 
-                    padding: '1rem', 
-                    marginBottom: '1rem', 
-                    borderRadius: '8px',
-                    borderLeft: '4px solid #667eea'
-                  }}
-                >
-                  <h4 style={{ color: '#333', marginBottom: '0.5rem' }}>{comment.name}</h4>
-                  <p style={{ color: '#666', marginBottom: '0.5rem' }}>
-                    <small>By: {comment.email}</small>
-                  </p>
-                  <p style={{ color: '#444' }}>{comment.body}</p>
+                <div key={comment.id} style={{ 
+                  background: '#1a1a1a', 
+                  padding: '1.5rem', 
+                  borderRadius: '12px', 
+                  marginBottom: '1rem',
+                  border: '1px solid #222'
+                }}>
+                  <h4 style={{ color: '#fff', marginBottom: '0.2rem' }}>{comment.name}</h4>
+                  <div style={{ color: '#007AFF', fontSize: '0.8rem', marginBottom: '1rem' }}>{comment.email}</div>
+                  <p style={{ color: '#888', fontSize: '0.95rem', lineHeight: '1.5' }}>{comment.body}</p>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
       </article>
-      
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
-        <Link to={`/posts/${Number(id) - 1}`}>
-          <button className="btn btn-secondary" disabled={Number(id) <= 1}>
-            ← Previous Post
-          </button>
+
+      {/* Pagination Bottom */}
+      <div style={{ maxWidth: '800px', margin: '3rem auto 0', display: 'flex', justifyContent: 'space-between' }}>
+        <Link 
+          to={`/posts/${Number(id) - 1}`} 
+          style={{ ...navBtn, pointerEvents: Number(id) <= 1 ? 'none' : 'auto', opacity: Number(id) <= 1 ? 0.3 : 1 }}
+        >
+          Previous Article
         </Link>
-        
-        <Link to={`/posts/${Number(id) + 1}`}>
-          <button className="btn btn-secondary">
-            Next Post →
-          </button>
+        <Link to={`/posts/${Number(id) + 1}`} style={navBtn}>
+          Next Article
         </Link>
       </div>
     </div>

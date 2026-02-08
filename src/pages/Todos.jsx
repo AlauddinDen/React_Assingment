@@ -10,7 +10,51 @@ const Todos = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [newTodo, setNewTodo] = useState('');
-  const [showCompleted, setShowCompleted] = useState('all'); // 'all', 'completed', 'pending'
+  const [showCompleted, setShowCompleted] = useState('all');
+
+  // Modern Styles
+  const containerStyle = {
+    backgroundColor: '#0a0a0a',
+    color: '#ffffff',
+    minHeight: '100vh',
+    padding: '4rem 2rem',
+    fontFamily: "'Inter', sans-serif"
+  };
+
+  const addBoxStyle = {
+    background: '#141414',
+    border: '1px solid #222',
+    padding: '1.5rem',
+    borderRadius: '16px',
+    margin: '2rem auto',
+    maxWidth: '700px',
+    display: 'flex',
+    gap: '10px',
+    boxShadow: '0 10px 30px rgba(0,0,0,0.5)'
+  };
+
+  const inputStyle = {
+    flex: 1,
+    background: '#000',
+    border: '1px solid #333',
+    color: '#fff',
+    padding: '12px 20px',
+    borderRadius: '8px',
+    outline: 'none',
+    fontSize: '1rem'
+  };
+
+  const filterBtnStyle = (active) => ({
+    background: active ? '#ffffff' : 'transparent',
+    color: active ? '#000' : '#888',
+    border: active ? '1px solid #fff' : '1px solid #333',
+    padding: '8px 20px',
+    borderRadius: '50px',
+    cursor: 'pointer',
+    fontSize: '0.9rem',
+    fontWeight: '600',
+    transition: 'all 0.2s ease'
+  });
 
   useEffect(() => {
     fetchTodos();
@@ -23,12 +67,11 @@ const Todos = () => {
         ...todo,
         isFavorite: JSON.parse(localStorage.getItem('favoriteTodos') || '[]').includes(todo.id)
       }));
-      
       setTodos(todosWithFavorites);
       setFilteredTodos(todosWithFavorites);
       setLoading(false);
     } catch (err) {
-      setError('Failed to fetch todos. Please check your connection and try again.');
+      setError('Unable to load tasks.');
       setLoading(false);
     }
   };
@@ -37,130 +80,90 @@ const Todos = () => {
     let filtered = todos.filter(todo =>
       todo.title.toLowerCase().includes(query.toLowerCase())
     );
-
-    if (showCompleted === 'completed') {
-      filtered = filtered.filter(todo => todo.completed);
-    } else if (showCompleted === 'pending') {
-      filtered = filtered.filter(todo => !todo.completed);
-    }
-
+    if (showCompleted === 'completed') filtered = filtered.filter(t => t.completed);
+    else if (showCompleted === 'pending') filtered = filtered.filter(t => !t.completed);
     setFilteredTodos(filtered);
   };
 
   const toggleTodo = (id) => {
-    const updatedTodos = todos.map(todo =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    );
-    
-    setTodos(updatedTodos);
-    setFilteredTodos(updatedTodos.filter(todo => 
-      showCompleted === 'all' ? true :
-      showCompleted === 'completed' ? todo.completed :
-      !todo.completed
-    ));
+    const updated = todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+    setTodos(updated);
+    // Re-apply filter after toggle
+    filterByStatus(showCompleted, updated);
   };
 
   const addTodo = () => {
-    if (!newTodo.trim()) {
-      alert('Todo title cannot be empty!');
-      return;
-    }
-
-    const newTodoItem = {
-      id: Date.now(),
-      title: newTodo,
-      completed: false,
-      userId: 1,
-      isFavorite: false
-    };
-
-    const updatedTodos = [newTodoItem, ...todos];
-    setTodos(updatedTodos);
-    setFilteredTodos(updatedTodos);
+    if (!newTodo.trim()) return;
+    const newTodoItem = { id: Date.now(), title: newTodo, completed: false, userId: 1, isFavorite: false };
+    const updated = [newTodoItem, ...todos];
+    setTodos(updated);
+    setFilteredTodos(updated);
     setNewTodo('');
   };
 
-  const filterByStatus = (status) => {
+  const filterByStatus = (status, currentTodos = todos) => {
     setShowCompleted(status);
-    let filtered = todos;
-    
-    if (status === 'completed') {
-      filtered = todos.filter(todo => todo.completed);
-    } else if (status === 'pending') {
-      filtered = todos.filter(todo => !todo.completed);
-    }
-    
+    let filtered = currentTodos;
+    if (status === 'completed') filtered = currentTodos.filter(t => t.completed);
+    else if (status === 'pending') filtered = currentTodos.filter(t => !t.completed);
     setFilteredTodos(filtered);
   };
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div style={{ color: '#ff3b30', textAlign: 'center', paddingTop: '4rem' }}>{error}</div>;
 
   return (
-    <div className="todos-page">
-      <h1 style={{ textAlign: 'center', marginBottom: '2rem', color: '#333' }}>
-        📋 Todo Manager
-      </h1>
-      
-      {/* Search Bar */}
-      <SearchBar onSearch={handleSearch} placeholder="Search todos by title..." />
-      
-      {/* Filter Buttons */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', margin: '1rem 0' }}>
-        <button 
-          className={`btn ${showCompleted === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => filterByStatus('all')}
-        >
-          All Todos
-        </button>
-        <button 
-          className={`btn ${showCompleted === 'completed' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => filterByStatus('completed')}
-        >
-          Completed
-        </button>
-        <button 
-          className={`btn ${showCompleted === 'pending' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => filterByStatus('pending')}
-        >
-          Pending
-        </button>
-      </div>
-      
-      {/* Add Todo Form */}
-      <div style={{ background: '#f8f9fa', padding: '1.5rem', borderRadius: '10px', margin: '2rem 0' }}>
-        <h3 style={{ marginBottom: '1rem' }}>➕ Add New Todo</h3>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <input
-            type="text"
-            className="input-field"
-            value={newTodo}
-            onChange={(e) => setNewTodo(e.target.value)}
-            placeholder="Enter todo title..."
-            onKeyPress={(e) => e.key === 'Enter' && addTodo()}
-            style={{ flex: 1 }}
-          />
-          <button className="btn btn-primary" onClick={addTodo}>
-            Add Todo
-          </button>
-        </div>
-      </div>
-      
-      {/* Todos List */}
-      <div className="todos-list">
-        <h3 style={{ marginBottom: '1rem' }}>
-          {filteredTodos.length} {filteredTodos.length === 1 ? 'Todo' : 'Todos'} Found
-        </h3>
+    <div style={containerStyle}>
+      <header style={{ textAlign: 'center', maxWidth: '700px', margin: '0 auto' }}>
+        <h1 style={{ fontSize: '3rem', fontWeight: '800', marginBottom: '0.5rem' }}>Workspace</h1>
+        <p style={{ color: '#666', marginBottom: '3rem' }}>Organize your daily workflow and track milestones.</p>
         
-        {filteredTodos.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
-            <p>No todos found. Try changing your search or filter.</p>
-          </div>
-        ) : (
-          filteredTodos.map(todo => (
-            <TodoItem key={todo.id} todo={todo} toggleTodo={toggleTodo} />
-          ))
-        )}
+        <SearchBar onSearch={handleSearch} />
+      </header>
+
+      {/* Filter Section */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '2rem' }}>
+        <button style={filterBtnStyle(showCompleted === 'all')} onClick={() => filterByStatus('all')}>All</button>
+        <button style={filterBtnStyle(showCompleted === 'completed')} onClick={() => filterByStatus('completed')}>Completed</button>
+        <button style={filterBtnStyle(showCompleted === 'pending')} onClick={() => filterByStatus('pending')}>Pending</button>
+      </div>
+
+      {/* Add Todo Input */}
+      <div style={addBoxStyle}>
+        <input
+          type="text"
+          style={inputStyle}
+          value={newTodo}
+          onChange={(e) => setNewTodo(e.target.value)}
+          placeholder="Create a new task..."
+          onKeyPress={(e) => e.key === 'Enter' && addTodo()}
+        />
+        <button 
+          onClick={addTodo}
+          style={{ background: '#fff', color: '#000', border: 'none', padding: '0 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
+        >
+          Add
+        </button>
+      </div>
+
+      {/* List Display */}
+      <div style={{ maxWidth: '700px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', color: '#444', fontSize: '0.9rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          <span>Tasks</span>
+          <span>{filteredTodos.length} Items</span>
+        </div>
+
+        <div className="list-wrapper">
+          {filteredTodos.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '4rem', color: '#333', border: '2px dashed #111', borderRadius: '16px' }}>
+              No tasks found.
+            </div>
+          ) : (
+            filteredTodos.map(todo => (
+              <TodoItem key={todo.id} todo={todo} toggleTodo={toggleTodo} />
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

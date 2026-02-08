@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 const TodoItem = ({ todo, toggleTodo }) => {
   const [isFavorite, setIsFavorite] = useState(false);
 
-  // পেজ লোড হওয়ার সময় ফেভারিট চেক করা
   useEffect(() => {
     const favorites = JSON.parse(localStorage.getItem('favoriteTodos')) || [];
     setIsFavorite(favorites.includes(todo.id));
@@ -11,114 +10,115 @@ const TodoItem = ({ todo, toggleTodo }) => {
 
   const handleFavorite = () => {
     const favorites = JSON.parse(localStorage.getItem('favoriteTodos')) || [];
-    let newFavorites;
-    
-    if (isFavorite) {
-      newFavorites = favorites.filter(id => id !== todo.id);
-    } else {
-      newFavorites = [...favorites, todo.id];
-    }
+    const newFavorites = isFavorite 
+      ? favorites.filter(id => id !== todo.id) 
+      : [...favorites, todo.id];
     
     localStorage.setItem('favoriteTodos', JSON.stringify(newFavorites));
     setIsFavorite(!isFavorite);
   };
 
-  // ১. কার্ড কন্টেইনার স্টাইল
-  const cardStyle = {
-    backgroundColor: '#ffffff',
-    borderRadius: '16px',
+  // 1. Sleek Row Container
+  const rowStyle = {
+    backgroundColor: '#141414',
+    borderRadius: '12px',
     padding: '16px 20px',
-    marginBottom: '15px',
-    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.05)',
-    borderLeft: `6px solid ${todo.completed ? '#10b981' : '#f59e0b'}`, // স্ট্যাটাস অনুযায়ী বর্ডার কালার
+    marginBottom: '12px',
+    border: '1px solid #222',
     display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-    transition: 'all 0.3s ease'
-  };
-
-  const headerStyle = {
-    display: 'flex',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: '10px'
+    transition: 'all 0.3s ease',
+    opacity: todo.completed ? 0.6 : 1, // Dim completed tasks
+    transform: todo.completed ? 'scale(0.98)' : 'scale(1)',
   };
 
   const titleStyle = {
-    fontSize: '1.1rem',
-    fontWeight: '600',
-    color: todo.completed ? '#94a3b8' : '#1e293b',
+    fontSize: '1rem',
+    fontWeight: '500',
+    color: todo.completed ? '#444' : '#eee',
     textDecoration: todo.completed ? 'line-through' : 'none',
     margin: 0,
+    transition: 'color 0.3s ease',
+    cursor: 'pointer',
     flex: 1,
-    textTransform: 'capitalize'
+    paddingRight: '15px'
   };
 
-  const statusBadgeStyle = {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    padding: '4px 10px',
-    borderRadius: '20px',
-    backgroundColor: todo.completed ? '#dcfce7' : '#fef3c7',
-    color: todo.completed ? '#166534' : '#d97706'
-  };
-
-  const actionsStyle = {
+  // 2. Icon-based Actions
+  const iconBtnStyle = (active, activeColor) => ({
+    background: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    fontSize: '1.2rem',
+    padding: '8px',
     display: 'flex',
-    gap: '10px'
-  };
-
-  // ২. বাটন স্টাইল ফাংশন
-  const getButtonStyle = (type) => {
-    let bgColor = '#f1f5f9';
-    let textColor = '#64748b';
-
-    if (type === 'done') {
-      bgColor = todo.completed ? '#f1f5f9' : '#6366f1';
-      textColor = todo.completed ? '#64748b' : '#ffffff';
-    }
-
-    return {
-      padding: '8px 14px',
-      borderRadius: '10px',
-      border: 'none',
-      fontSize: '0.85rem',
-      fontWeight: '600',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '6px',
-      backgroundColor: bgColor,
-      color: textColor,
-      transition: '0.2s',
-      flex: 1,
-      justifyContent: 'center'
-    };
-  };
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    transition: 'background 0.2s',
+    color: active ? activeColor : '#333'
+  });
 
   return (
-    <div style={cardStyle}>
-      <div style={headerStyle}>
-        <h3 style={titleStyle}>{todo.title}</h3>
-        <span style={statusBadgeStyle}>
-          {todo.completed ? 'DONE' : 'PENDING'}
-        </span>
+    <div 
+      style={rowStyle}
+      onMouseEnter={(e) => {
+        if (!todo.completed) e.currentTarget.style.borderColor = '#444';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = '#222';
+      }}
+    >
+      {/* Custom Checkbox Circle */}
+      <div 
+        onClick={() => toggleTodo(todo.id)}
+        style={{
+          width: '22px',
+          height: '22px',
+          borderRadius: '50%',
+          border: `2px solid ${todo.completed ? '#34C759' : '#333'}`,
+          marginRight: '15px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          backgroundColor: todo.completed ? '#34C759' : 'transparent',
+          transition: 'all 0.2s ease'
+        }}
+      >
+        {todo.completed && <span style={{ color: '#000', fontSize: '12px', fontWeight: 'bold' }}>✓</span>}
       </div>
+
+      <h3 style={titleStyle} onClick={() => toggleTodo(todo.id)}>
+        {todo.title}
+      </h3>
       
-      <div style={actionsStyle}>
+      <div style={{ display: 'flex', gap: '5px' }}>
+        {/* Favorite Action */}
         <button 
-          style={getButtonStyle('done')}
-          onClick={() => toggleTodo(todo.id)}
-        >
-          {todo.completed ? '↩️ Reset' : '✅ Mark Done'}
-        </button>
-        
-        <button 
-          style={getButtonStyle('fav')}
+          style={iconBtnStyle(isFavorite, '#FF3B30')}
           onClick={handleFavorite}
+          title="Favorite"
         >
-          {isFavorite ? '❤️' : '🤍'} {isFavorite ? 'Saved' : 'Fav'}
+          {isFavorite ? '❤️' : '🤍'}
         </button>
+
+        {/* Status indicator for PENDING */}
+        {!todo.completed && (
+          <div style={{
+            fontSize: '10px',
+            color: '#FF9500',
+            border: '1px solid #FF9500',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            height: 'fit-content',
+            marginTop: '6px',
+            fontWeight: '600'
+          }}>
+            UP NEXT
+          </div>
+        )}
       </div>
     </div>
   );
